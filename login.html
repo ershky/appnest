@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AppNest Login</title>
+</head>
+
+<body>
+
+<h2 id="title">Login</h2>
+
+<div id="signup-name" style="display:none;">
+  <input id="name" type="text" placeholder="Your name">
+</div>
+
+<br>
+
+<input id="email" type="email" placeholder="Enter email">
+
+<br><br>
+
+<button onclick="sendOTP()">Send OTP</button>
+
+<div id="otpArea" style="display:none;">
+
+  <br>
+
+  <input
+    id="otp"
+    maxlength="6"
+    placeholder="Enter 6 digit OTP"
+  >
+
+  <br><br>
+
+  <button onclick="verifyOTP()">
+    Verify OTP
+  </button>
+
+  <button onclick="resendOTP()">
+    Resend OTP
+  </button>
+
+</div>
+
+<p id="message"></p>
+
+<p>
+  <span id="switchText">
+    Don't have an account?
+  </span>
+
+  <button onclick="switchMode()">
+    <span id="switchButton">Sign Up</span>
+  </button>
+</p>
+
+
+<script>
+
+const API =
+"https://YOUR-WORKER.YOUR-NAME.workers.dev";
+
+let mode = "login";
+
+
+function switchMode(){
+
+  if(mode === "login"){
+
+    mode = "signup";
+
+    document.getElementById("title").innerText =
+    "Create Account";
+
+    document.getElementById("signup-name").style.display =
+    "block";
+
+    document.getElementById("switchText").innerText =
+    "Already have an account?";
+
+    document.getElementById("switchButton").innerText =
+    "Login";
+
+  }else{
+
+    mode = "login";
+
+    document.getElementById("title").innerText =
+    "Login";
+
+    document.getElementById("signup-name").style.display =
+    "none";
+
+    document.getElementById("switchText").innerText =
+    "Don't have an account?";
+
+    document.getElementById("switchButton").innerText =
+    "Sign Up";
+
+  }
+
+}
+
+
+async function sendOTP(){
+
+  const email =
+  document.getElementById("email").value.trim();
+
+  const name =
+  document.getElementById("name").value.trim();
+
+  const message =
+  document.getElementById("message");
+
+
+  if(!email){
+
+    message.innerText =
+    "Please enter your email";
+
+    return;
+
+  }
+
+
+  if(mode === "signup" && !name){
+
+    message.innerText =
+    "Please enter your name";
+
+    return;
+
+  }
+
+
+  message.innerText =
+  "Sending OTP...";
+
+
+  try{
+
+    const response =
+    await fetch(API + "/send-otp",{
+
+      method:"POST",
+
+      headers:{
+        "Content-Type":"application/json"
+      },
+
+      body:JSON.stringify({
+        email,
+        name,
+        mode
+      })
+
+    });
+
+
+    const data =
+    await response.json();
+
+
+    if(data.success){
+
+      document.getElementById("otpArea")
+      .style.display = "block";
+
+      message.innerText =
+      "OTP sent to your email";
+
+    }else{
+
+      message.innerText =
+      data.message;
+
+    }
+
+  }catch(error){
+
+    message.innerText =
+    "Server error";
+
+  }
+
+}
+
+
+
+async function verifyOTP(){
+
+  const email =
+  document.getElementById("email").value.trim();
+
+  const otp =
+  document.getElementById("otp").value.trim();
+
+  const name =
+  document.getElementById("name").value.trim();
+
+
+  const response =
+  await fetch(API + "/verify-otp",{
+
+    method:"POST",
+
+    headers:{
+      "Content-Type":"application/json"
+    },
+
+    body:JSON.stringify({
+      email,
+      otp,
+      name,
+      mode
+    })
+
+  });
+
+
+  const data =
+  await response.json();
+
+
+  if(data.success){
+
+    localStorage.setItem(
+      "appnestToken",
+      data.token
+    );
+
+    localStorage.setItem(
+      "appnestEmail",
+      email
+    );
+
+    localStorage.setItem(
+      "appnestName",
+      data.name || name
+    );
+
+
+    document.getElementById("message")
+    .innerText =
+    "✅ Login successful";
+
+
+    setTimeout(()=>{
+
+      window.location.href =
+      "index.html";
+
+    },1000);
+
+  }else{
+
+    document.getElementById("message")
+    .innerText =
+    data.message;
+
+  }
+
+}
+
+
+
+function resendOTP(){
+
+  sendOTP();
+
+}
+
+</script>
+
+</body>
+</html>
